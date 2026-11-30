@@ -215,6 +215,7 @@ class ApiRouter(
             "ntfy" to linkedMapOf("on" to false, "topic" to ""),
             "nutrition" to linkedMapOf("kcal" to 2000, "dinnerShare" to 35, "protein" to 0),
             "kid" to false,
+            "household" to 0,
         )
 
         /** Corps JSON ; illisible ou trop imbriqué → objet vide (comme le simulateur). */

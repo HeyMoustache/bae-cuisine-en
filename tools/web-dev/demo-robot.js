@@ -13,7 +13,7 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem("demo." + k)) || d; } catch (_) { return d; } };
   const save = (k, v) => { try { localStorage.setItem("demo." + k, JSON.stringify(v)); } catch (_) {} };
   const user = Object.assign({ notes: {}, favorites: [], week: null, recipes: [], rev: 1,
-    settings: { ntfy: { on: false, topic: "" }, nutrition: { kcal: 2000, dinnerShare: 35, protein: 0 }, kid: false } }, load("user", {}));
+    settings: { ntfy: { on: false, topic: "" }, nutrition: { kcal: 2000, dinnerShare: 35, protein: 0 }, kid: false, household: 0 } }, load("user", {}));
   const keep = () => save("user", user);
   const bump = () => { user.rev++; keep(); };
   const noteOf = (id) => user.notes[id] || (user.notes[id] = { rating: 0, note: "", made: [] });
@@ -84,6 +84,7 @@
       if (b.nutrition) s.nutrition = { kcal: Math.max(1000, Math.min(5000, Math.round(+b.nutrition.kcal) || 2000)), dinnerShare: Math.max(15, Math.min(60, Math.round(+b.nutrition.dinnerShare) || 35)), protein: Math.max(0, Math.min(300, Math.round(+b.nutrition.protein) || 0)),
       persons: (Array.isArray(b.nutrition.persons) ? b.nutrition.persons : []).slice(0, 2).filter((x) => x && typeof x === "object").map((x) => ({ name: String(x.name || "").slice(0, 20), sex: x.sex === "h" || x.sex === "f" ? x.sex : "", age: +x.age > 0 ? Math.max(10, Math.min(100, Math.round(+x.age))) : 0, height: +x.height > 0 ? Math.max(100, Math.min(230, Math.round(+x.height))) : 0, weight: +x.weight > 0 ? Math.max(25, Math.min(250, Math.round(+x.weight))) : 0, sport: Math.max(0, Math.min(30, Math.round(+x.sport) || 0)), goal: ["perdre", "garder", "prendre"].includes(x.goal) ? x.goal : "garder" })) };
       if (b.kid !== undefined) s.kid = !!b.kid;
+      if (b.household !== undefined && b.household !== null) s.household = Math.max(0, Math.min(12, Math.round(Number(b.household)) || 0));
       bump(); return [200, { settings: s }];
     }
     if (p === "/api/ntfy-test") return [409, { error: "Démo : les alertes sur le téléphone marcheront avec le vrai robot." }];

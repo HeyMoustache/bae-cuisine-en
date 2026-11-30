@@ -244,4 +244,19 @@ class CookRoutesTest {
         assertEquals("Bon", again.notesJson()["notes"].obj()["soupe"].obj()["note"])
         assertTrue(again.rev > 1)
     }
+
+    /** Foyer : partagé robot ↔ téléphones, borné à 0–12 (0 = comme la recette), relu après redémarrage. */
+    @Test fun householdSetting() {
+        val f = java.io.File.createTempFile("toque-user", ".json").apply { delete(); deleteOnExit() }
+        val store = UserStore(f)
+        org.junit.Assert.assertEquals(0, store.household())
+        store.saveSettings(mapOf("household" to 2))
+        org.junit.Assert.assertEquals(2, store.household())
+        store.saveSettings(mapOf("household" to 40))
+        org.junit.Assert.assertEquals(12, store.household())
+        store.saveSettings(mapOf("kid" to true))
+        org.junit.Assert.assertEquals(12, UserStore(f).household())
+        store.saveSettings(mapOf("household" to 0))
+        org.junit.Assert.assertEquals(0, store.household())
+    }
 }

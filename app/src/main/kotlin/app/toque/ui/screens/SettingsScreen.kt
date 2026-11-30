@@ -221,7 +221,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
 
     private fun order() {
         fun p(vararg t: String) = t.mapNotNull { x -> pages.firstOrNull { it.title == x } }
-        cats += Cat("My diet", Icon.Kind.FOOD, p("Diet", "Allergies and exclusions", "Calories"))
+        cats += Cat("Household and diet", Icon.Kind.FOOD, p("Household", "Diet", "Allergies and exclusions", "Calories"))
         cats += Cat(tr("Téléphone"), Icon.Kind.PHONE, p(tr("Appli téléphone")))
         cats += Cat("Connection", Icon.Kind.WIFI, p(tr("Wi-Fi"), "Alerts"))
         cats += Cat("Sound and light", Icon.Kind.VOLUME, p("Sound and light"))
@@ -280,6 +280,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
             "Allergies and exclusions" -> store?.exclude()?.joinToString(", ")?.ifEmpty { "None" } ?: ""
             tr("Wi-Fi") -> WebControl.addresses().firstOrNull() ?: tr("Non connecté.")
             "Alerts" -> if (store?.ntfyOn() == true) "On" else "Off"
+            "Household" -> store?.household()?.let { if (it == 0) "As written" else if (it == 1) "1 person" else "$it people" } ?: ""
             tr("Appli téléphone") -> if (!a.prefs.webServer) "Off" else WebControl.links().firstOrNull()?.removePrefix("http://") ?: "On"
             tr("Machine") -> a.prefs.mode.label
             else -> ""
@@ -335,14 +336,19 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
     }
 
     private fun foodSection() {
+        val home = section(menu, "Household", Icon.Kind.HOME)
         val diet = section(menu, "Diet", Icon.Kind.FOOD)
         val excl = section(menu, "Allergies and exclusions", Icon.Kind.WARNING)
         val b = section(menu, "Calories", Icon.Kind.SPEED)
         val store = WebControl.store
         if (store == null) {
-            for (x in listOf(diet, excl, b)) note(x, "Turn on the phone app to share these settings.")
+            for (x in listOf(home, diet, excl, b)) note(x, "Turn on the phone app to share these settings.")
             return
         }
+        // foyer : chaque plat « par personne » s'ouvre à ce nombre de parts, ici et sur les téléphones
+        var hh = store.household()
+        stepper(home, "Cook for", { if (hh == 0) "as written" else if (hh == 1) "1 person" else "$hh people" }) { d -> hh = (hh + d).coerceIn(0, 12); store.saveSettings(mapOf("household" to hh)) }
+        note(home, "Every main dish, soup, starter and side opens at this many servings. Breads, cakes, jars and drinks stay as written. You can still change it on any recipe.")
         dietBody(diet)
         excludeBody(excl)
         val n = (store.settingsJson(false)["settings"] as? Map<*, *>)?.get("nutrition") as? Map<*, *> ?: emptyMap<String, Any?>()

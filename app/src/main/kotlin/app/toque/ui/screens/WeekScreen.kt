@@ -105,7 +105,7 @@ class WeekScreen(a: MainActivity) : Screen(a) {
     private fun meals(recipes: List<app.toque.core.recipes.Recipe>, people: Int) {
         val st = Ui.horizontal(c)
         st.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 50) { save(mapOf("people" to (people - 1).coerceAtLeast(1))) }, Ui.lp(Ui.u(56), Ui.WRAP))
-        st.addView(Ui.text(c, "$people pers.", 20f, Ui.TEXT, Ui.DISPLAY).apply { gravity = Gravity.CENTER }, Ui.lp(Ui.u(96), Ui.WRAP))
+        st.addView(Ui.text(c, if (people == 1) "1 person" else "$people people", 20f, Ui.TEXT, Ui.DISPLAY).apply { gravity = Gravity.CENTER }, Ui.lp(Ui.u(124), Ui.WRAP))
         st.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 50) { save(mapOf("people" to (people + 1).coerceAtMost(20))) }, Ui.lp(Ui.u(56), Ui.WRAP))
         tools.addView(st, Ui.lp(Ui.WRAP, Ui.WRAP, r = 14))
         tools.addView(Ui.button(c, "Batch", Ui.Style.SECONDARY, Icon.Kind.POT, height = 54, textSize = 18f) { a.push(BatchScreen(a)) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))

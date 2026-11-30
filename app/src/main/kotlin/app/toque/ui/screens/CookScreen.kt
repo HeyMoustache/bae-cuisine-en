@@ -30,7 +30,9 @@ import app.toque.ui.Ui
  * eux partent ensemble, en un seul programme : la machine passe de l'un à l'autre sans arrêter
  * la lame (sauf changement de sens). La progression est mémorisée (reprise après coupure).
  */
-class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int, private var resumeMs: Long = 0) : Screen(a) {
+class CookScreen(a: MainActivity, original: Recipe, startStep: Int, private var resumeMs: Long = 0, private val scale: Double = 1.0) : Screen(a) {
+    /** Aux parts choisies : les pesées suivent, les temps restent ceux de la recette. */
+    private val recipe = app.toque.core.cook.BowlLoad.scaled(original, scale)
     val recipeId: String get() = recipe.id
     /** Un réglage lancé d'ici tourne encore (ou est en pause). */
     val working: Boolean get() = launchedStep >= 0 && a.snapshot.jobActive
@@ -145,7 +147,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int, pr
     }
 
     private fun remember(step: Int = index, remainingMs: Long = 0) =
-        a.app.sessions.put(app.toque.Sessions.Session(recipe.id, recipe.title, false, step, recipe.steps.size, remainingMs, System.currentTimeMillis()))
+        a.app.sessions.put(app.toque.Sessions.Session(recipe.id, recipe.title, false, step, recipe.steps.size, remainingMs, System.currentTimeMillis(), scale))
 
     /** Temps restant de l'étape en cours si le robot tourne pour elle, sinon 0. */
     private fun remaining(): Long {
@@ -216,13 +218,13 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int, pr
     private fun drawNeeds(stepText: String) {
         needs.removeAllViews()
         val pots = app.toque.recipes.Pots.get(c)
-        val doses = app.toque.core.cook.StepDoses.of(recipe, index)
+        val doses = app.toque.core.cook.StepDoses.of(recipe, index, scale)
         for (d in doses) {
             val row = Ui.horizontal(c, Gravity.BOTTOM)
             row.addView(Ui.text(c, d.qty, 27f, Ui.ACCENT, Ui.DISPLAY), Ui.lp(Ui.WRAP, Ui.WRAP, r = 12))
             row.addView(Ui.text(c, d.name + if (d.total) " (in total)" else "", 20f, Ui.TEXT).apply { setLineSpacing(0f, 1.05f) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             needs.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, b = 8))
-            pots.alternatives(d.ingredient, owned).firstOrNull()?.let { needs.addView(Ui.text(c, "or " + it.text, 17f, Ui.TEXT2), Ui.lp(Ui.MATCH, Ui.WRAP, b = 10)) }
+            pots.alternatives(d.ingredient, owned, scale).firstOrNull()?.let { needs.addView(Ui.text(c, "or " + it.text, 17f, Ui.TEXT2), Ui.lp(Ui.MATCH, Ui.WRAP, b = 10)) }
         }
         // l'étape dit déjà la quantité : il ne reste que le petit pot à proposer
         val shown = doses.map { it.name }.toSet()
