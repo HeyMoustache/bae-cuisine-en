@@ -617,7 +617,7 @@
     const machineSteps = r.steps.filter((s) => s.machine).length;
     const checked = S.checked[id] || (S.checked[id] = new Set());
     S.scaleBy = S.scaleBy || {};
-    const f = factorOf(r), people = S.scaleBy[id] || r.servings;
+    const f = factorOf(r), people = S.scaleBy[id] || homeServings(r) || r.servings;
     const setPeople = (n) => { if (!r.servings) return; S.scaleBy[id] = Math.max(1, Math.min(r.servings * 4, n)); render(); };
     // limite : 2,2 kg dans le bol, ou la recette d'origine si elle dépasse déjà (partie vapeur ou four)
     const load = bowlLoad(r, f), bowlMax = Math.max(2200, bowlLoad(r, 1));
@@ -891,7 +891,14 @@
   }
 
   // ------------------------------------------------------------------ PROPORTIONS
-  const fmtNum = (x) => x >= 100 ? String(Math.round(x / 5) * 5) : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10);
+  // sous 10 : un quart, un tiers ou une moitié restent exacts (¼ c. à café et non ⅓), le reste au dixième
+  const NICE_FRAC = [[0.25, "25"], [1 / 3, "33"], [0.5, "5"], [2 / 3, "66"], [0.75, "75"]];
+  const fmtNum = (x) => {
+    if (x >= 100) return String(Math.round(x / 5) * 5);
+    if (x >= 10) return String(Math.round(x));
+    const w = Math.floor(x), fr = NICE_FRAC.find(([v]) => Math.abs(x - w - v) < 0.03);
+    return fr ? w + "." + fr[1] : String(Math.round(x * 10) / 10);
+  };
   const FRAC = { "0,25": "¼", "0,5": "½", "0,75": "¾", "0,33": "⅓", "0,3": "⅓", "0,66": "⅔", "0,7": "¾" };
   function niceQty(q) {
     if (q == null || q === "") return q;
@@ -921,7 +928,10 @@
     }
     return [niceQty(scaleQty(qty, f)), u].filter(Boolean).join(" ");
   }
-  const factorOf = (r) => { const want = S.scaleBy && S.scaleBy[r.id]; return want && r.servings ? want / r.servings : 1; };
+  // foyer : chaque plat « par personne » s'ouvre au nombre de parts du foyer (pas les pains, gâteaux, bocaux, boissons…)
+  const NOT_PER_PERSON = /^(sauces et bases|bases sucrees|pains|confiseries|gateaux|patisserie|biscuits|boissons|bebe)$/;
+  const homeServings = (r) => { const hh = +(S.settings && S.settings.household) || 0; return hh > 0 && r.servings > 0 && !NOT_PER_PERSON.test(norm(r.plat || "")) ? Math.min(r.servings * 4, hh) : 0; };
+  const factorOf = (r) => { const want = (S.scaleBy && S.scaleBy[r.id]) || homeServings(r); return want && r.servings ? want / r.servings : 1; };
   function bowlLoad(r, f) {
     let g = 0;
     for (const gr of r.ingredients || []) for (const it of gr.items) {
@@ -1075,7 +1085,7 @@
   }
 
   // ------------------------------------------------------------------ RÉGLAGES PARTAGÉS (gardés par le robot)
-  S.settings = { ntfy: { on: false, topic: "" }, nutrition: { kcal: 2000, dinnerShare: 35, protein: 0 }, kid: false };
+  S.settings = { ntfy: { on: false, topic: "" }, nutrition: { kcal: 2000, dinnerShare: 35, protein: 0 }, kid: false, household: 0 };
   async function loadShared() {
     try { const d = S.settings; S.settings = (await api.get("/api/settings")).settings || d; if (!S.settings.nutrition) S.settings.nutrition = d.nutrition; adoptDiet(); } catch (_) {}
     try { const w = (await api.get("/api/week")).week; if (w) { S.week = Object.assign({}, S.week || {}, w); store.set("week", JSON.stringify(S.week)); } } catch (_) {}
@@ -1203,6 +1213,12 @@
       h("section", { class: "set" }, h("h2", null, "Food"),
         h("a", { class: "week-card", href: "#profil" }, svg(ICON.shield), h("span", { class: "tx" }, h("b", null, "My profile"),
           h("span", null, "Diet: " + dietLabel() + ((S.exclude || []).length ? " · " + S.exclude.length + " excluded food(s)" : "") + " · dinner ≈ " + dinnerKcal() + " kcal")), svg(ICON.arrow))),
+      h("section", { class: "set" }, h("h2", null, "Household"),
+        (() => { const hh = +st.household || 0, set = async (v) => { if (await saveSettings({ household: Math.max(0, Math.min(12, v)) })) render(); };
+          return h("div", { class: "fact people hh" }, svg(ICON.users),
+            h("div", { class: "ps" }, h("button", { "aria-label": "One person fewer", disabled: hh <= 0, onclick: () => set(hh - 1) }, "−"), h("b", { class: "num" }, hh ? hh : "As written"), h("button", { "aria-label": "One more person", disabled: hh >= 12, onclick: () => set(hh + 1) }, "+")),
+            h("span", null, hh ? (hh === 1 ? "person" : "people") : "")); })(),
+        h("p", { class: "muted small" }, "Every main dish, soup, starter and side opens at this many servings, on the phone and on the robot. Breads, cakes, jars and drinks stay as written. You can still change it on any recipe.")),
       h("section", { class: "set" }, h("h2", null, "Kids mode"),
         h("label", { class: "toggle", for: "kid" }, h("input", { type: "checkbox", id: "kid", checked: st.kid, onchange: async (e) => { if (await saveSettings({ kid: e.target.checked })) render(); } }),
           h("span", null, h("b", null, "Turn on kids mode. "), h("span", { class: "muted" }, "Easy recipes, bigger text, “with an adult” on steps that heat or cut, badges to earn.")))),
@@ -2464,7 +2480,8 @@
     S.robot = st; S.online = !!st;
     // un autre téléphone a changé la semaine, la liste ou les réglages : on recharge
     if (st && st.rev && st.rev !== S.rev) { const first = !S.rev; S.rev = st.rev;
-      if (!first) loadShared().then(() => { if (["semaine", "reglages"].includes(route().name) && sheet.hidden && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) render(); }); }
+      const hh0 = S.settings.household;
+      if (!first) loadShared().then(() => { if ((["semaine", "reglages"].includes(route().name) || (route().name === "recette" && S.settings.household !== hh0)) && sheet.hidden && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) render(); }); }
     const run = st ? st.run : null;
     const phase = run ? run.phase + ":" + run.step : null;
     const alertPhase = run && ["add", "hand", "done"].includes(run.phase);
@@ -2506,7 +2523,10 @@
     if (cachedRecipes()) render();
     connectLive();
     drawTimers();
+    const hh0 = S.settings.household;
     await loadShared();
+    // fiche ouverte avant de connaître le foyer : on la redessine aux bonnes parts
+    if (route().name === "recette" && S.settings.household !== hh0) render();
     loadNotes().then(() => { if (route().name === "accueil" || !location.hash) render(); });
     // 2) mise à jour depuis le robot
     try {

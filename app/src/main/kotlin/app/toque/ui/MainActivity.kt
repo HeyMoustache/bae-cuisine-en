@@ -268,7 +268,7 @@ class MainActivity : Activity() {
         if (!fromStart && live != null && live.recipeId == s.recipeId && live.working) { if (current !== live) push(live); return }
         val r = app.recipes.get(s.recipeId)
         if (r == null) { app.sessions.remove(s.recipeId); toast("Recipe not found", Ui.WARN) }
-        else push(CookScreen(this, r, if (fromStart) 0 else s.step, if (fromStart) 0L else s.remainingMs))
+        else push(CookScreen(this, r, if (fromStart) 0 else s.step, if (fromStart) 0L else s.remainingMs, s.scale))
     }
 
     /** Le robot est-il libre pour autre chose ? Une recette qui attend se met de côté ; si elle tourne, on demande. */

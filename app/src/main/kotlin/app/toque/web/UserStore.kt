@@ -53,6 +53,7 @@ class UserStore(private val file: File?, private val asyncWrites: Boolean = fals
         "ntfy" to linkedMapOf("on" to false, "topic" to newTopic()),
         "nutrition" to linkedMapOf("kcal" to 2000, "dinnerShare" to 35, "protein" to 0),
         "kid" to false,
+        "household" to 0,
     )
 
     private fun save() {
@@ -212,6 +213,7 @@ class UserStore(private val file: File?, private val asyncWrites: Boolean = fals
     fun exclude(): List<String> = synchronized(lock) { settings["exclude"].list().filterIsInstance<String>() }
     fun fridge(): List<String> = synchronized(lock) { settings["fridge"].list().filterIsInstance<String>() }
     fun kid(): Boolean = synchronized(lock) { settings["kid"] == true }
+    fun household(): Int = synchronized(lock) { (settings["household"] as? Number)?.toInt()?.coerceIn(0, 12) ?: 0 }
     fun ntfyOn(): Boolean = synchronized(lock) { settings["ntfy"].obj()["on"] == true }
     fun ntfyTopic(): String = synchronized(lock) { settings["ntfy"].obj()["topic"] as? String ?: "" }
 
@@ -240,6 +242,8 @@ class UserStore(private val file: File?, private val asyncWrites: Boolean = fals
             )
         }
         if (b.containsKey("kid") && b["kid"] != null) settings["kid"] = truthy(b["kid"])
+        // foyer : nombre de parts par défaut de chaque recette (0 = comme la recette)
+        if (b.containsKey("household") && b["household"] != null) settings["household"] = clampRound(b["household"], 0, 12, 0)
         // régime et aliments exclus : les mêmes sur le robot et les téléphones de la maison
         if (b.containsKey("diet")) settings["diet"] = arr(b["diet"]).map { str(it) }.filter { it.matches(Regex("[a-z]{2,20}")) }.distinct().take(20)
         if (b.containsKey("fridge")) settings["fridge"] = arr(b["fridge"]).map { str(it).trim().take(40) }.filter { it.isNotEmpty() }.distinct().take(250)
