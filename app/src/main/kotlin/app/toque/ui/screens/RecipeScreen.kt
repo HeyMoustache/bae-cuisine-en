@@ -124,7 +124,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe, plan: app.toque.
         if (v == people) return
         people = v
         refreshPeople()
-        if (::panel.isInitialized) showTab(tab)
+        if (::panel.isInitialized) showTab(shownTab)
     }
 
     private fun refreshPeople() {
@@ -139,13 +139,13 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe, plan: app.toque.
         return true
     }
 
-    private var tab = 0
+    private var shownTab = 0
     private lateinit var tabsRow: LinearLayout
     private lateinit var panel: FrameLayout
     private val checked = HashSet<String>()
 
     private fun showTab(which: Int) {
-        tab = which
+        shownTab = which
         tabsRow.removeAllViews()
         val api = McOnline.apiIdOf(recipe.id)
         val names = ArrayList<String>()
