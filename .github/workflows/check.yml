@@ -1,0 +1,14 @@
+name: Build check (temporary)
+on:
+  push:
+    branches: ['check-*']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: ./gradlew --no-daemon :core:test :app:testReleaseUnitTest :app:assembleRelease
